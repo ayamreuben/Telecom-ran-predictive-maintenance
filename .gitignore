@@ -1,0 +1,18 @@
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS & Editor Files
+.DS_Store
+.vscode/
+.idea/
+
+# PDF/HTML Exports (Optional - keep if you want them on GitHub)
+*.pdf
+*.html
