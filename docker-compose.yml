@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  # 1. RabbitMQ Message Broker
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: ran_rabbitmq
+    ports:
+      - "5672:5672"    # AMQP port
+      - "15672:15672"  # Management Web Dashboard port
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. RAN Predictive Maintenance REST API
+  ran_api:
+    build: .
+    container_name: ran_predictive_maintenance_api
+    ports:
+      - "8000:8000"
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # 3. Cell Tower Telemetry Producer Service
+  producer:
+    build: .
+    container_name: ran_telemetry_producer
+    command: python producer.py
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+
+  # 4. Stream ML Consumer / Inference Worker Service
+  consumer:
+    build: .
+    container_name: ran_telemetry_consumer
+    command: python consumer.py
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+    volumes:
+      # Ensure model and feature metadata are mounted inside container
+      - ./telecom_xgb_model.joblib:/app/telecom_xgb_model.joblib
+      - ./model_features.joblib:/app/model_features.joblib

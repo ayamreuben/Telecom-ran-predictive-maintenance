@@ -2,19 +2,21 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install build dependencies
+# Install system compilation dependencies required for C/C++ extensions
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
-    && rm -rf /var/lib/apt/lists/*
+    gcc \
+    g++ \
+    && rm -rf /var/lib/apt-get/lists/*
 
-# Copy and install Python dependencies
+# Upgrade pip and setuptools first
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel
+
+# Copy requirements and install dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application files and model assets
+# Copy application code
 COPY . .
 
-EXPOSE 8000
-
-# Command to run ASGI server
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
